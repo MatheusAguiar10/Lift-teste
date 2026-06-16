@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8" />
+<title>Documentação — Lift Pedidos</title>
+<style>
+  @page { size: A4; margin: 22mm 18mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #1e293b;
+    line-height: 1.6;
+    font-size: 11.5pt;
+    margin: 0;
+  }
+  h1, h2, h3 { color: #0f172a; line-height: 1.25; }
+  h2 {
+    font-size: 17pt;
+    border-bottom: 2px solid #22b8e6;
+    padding-bottom: 6px;
+    margin-top: 34px;
+  }
+  h3 { font-size: 13pt; margin-top: 22px; color: #0e7490; }
+  p { margin: 8px 0; }
+  ul, ol { margin: 8px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code {
+    font-family: "Consolas", "Courier New", monospace;
+    background: #f1f5f9;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 10pt;
+    color: #0e7490;
+  }
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 14px 16px;
+    border-radius: 8px;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 9.5pt;
+    line-height: 1.5;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  pre code { background: none; color: inherit; padding: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 10.5pt; }
+  th, td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: #ecfeff; color: #0e7490; }
+  .note {
+    background: #ecfeff;
+    border-left: 4px solid #22b8e6;
+    padding: 10px 14px;
+    border-radius: 4px;
+    margin: 14px 0;
+  }
+  .warn {
+    background: #fff7ed;
+    border-left: 4px solid #f59e0b;
+    padding: 10px 14px;
+    border-radius: 4px;
+    margin: 14px 0;
+  }
+  .page-break { page-break-before: always; }
+  .cover {
+    height: 235mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+  .cover img { width: 150px; margin-bottom: 30px; }
+  .cover h1 { font-size: 30pt; margin: 0; }
+  .cover .sub { color: #64748b; font-size: 13pt; margin-top: 10px; }
+  .cover .meta { color: #94a3b8; font-size: 10.5pt; margin-top: 40px; }
+  .pill {
+    display: inline-block; background: #ecfeff; color: #0e7490;
+    border: 1px solid #a5f3fc; border-radius: 999px;
+    padding: 2px 10px; font-size: 9.5pt; margin: 2px;
+  }
+  .toc li { margin: 6px 0; }
+</style>
+</head>
+<body>
+
+<!-- CAPA -->
+<section class="cover">
+  <img src="../public/lift.png" alt="Lift" />
+  <h1>Lift — Pedidos</h1>
+  <div class="sub">Documentação completa do projeto</div>
+  <div class="meta">
+    Aplicação web para listar pedidos e visualizar detalhes<br>
+    Vite · TypeScript · Tailwind CSS
+  </div>
+</section>
+
+<!-- SUMÁRIO -->
+<div class="page-break"></div>
+<h2>Sumário</h2>
+<ol class="toc">
+  <li>Visão geral — o que é este projeto</li>
+  <li>Como o usuário usa o sistema</li>
+  <li>As tecnologias usadas (explicadas do zero)</li>
+  <li>O que é uma API e como a da Lift funciona</li>
+  <li>Todas as rotas/métodos da API, uma por uma</li>
+  <li>O modelo de dados e como as informações se conectam</li>
+  <li>A regra mais importante: como o valor do pedido é calculado</li>
+  <li>Arquitetura: estrutura de arquivos do projeto</li>
+  <li>O coração do projeto: o arquivo <code>main.ts</code> por dentro</li>
+  <li>O problema de CORS e a solução com proxy</li>
+  <li>As duas telas e o mapeamento com o modelo entregue</li>
+  <li>Como rodar o projeto passo a passo</li>
+  <li>Como gerar a versão final e publicar no GitHub</li>
+  <li>Glossário de termos técnicos</li>
+</ol>
+
+<!-- 1 -->
+<div class="page-break"></div>
+<h2>1. Visão geral — o que é este projeto</h2>
+<p>
+  Este projeto é um <strong>site</strong> (uma aplicação que roda no navegador) que conversa com o
+  <strong>Sistema Lift</strong> para mostrar pedidos de compra. Ele tem duas telas:
+</p>
+<ul>
+  <li><strong>Lista de Pedidos:</strong> uma tabela com todos os pedidos — número, cliente, data e valor.</li>
+  <li><strong>Informações do Pedido:</strong> ao clicar em um pedido, abre uma tela com os dados do
+      cliente, todos os produtos daquele pedido e o valor total.</li>
+</ul>
+<p>
+  Pense nele como uma "vitrine" que pega informações guardadas em um servidor da Lift e as organiza
+  de um jeito bonito e fácil de ler na tela.
+</p>
+<div class="note">
+  <strong>Em uma frase:</strong> o projeto busca dados de pedidos em um servidor pela internet e os
+  exibe em duas telas simples e organizadas.
+</div>
+
+<!-- 2 -->
+<h2>2. Como o usuário usa o sistema</h2>
+<ol>
+  <li>O usuário abre o site no navegador.</li>
+  <li>O site, sozinho, busca os dados no servidor da Lift (clientes, pedidos, produtos e itens).</li>
+  <li>Aparece a <strong>tabela de pedidos</strong>. Cada linha é um pedido.</li>
+  <li>O usuário <strong>clica</strong> em uma linha.</li>
+  <li>Abre a <strong>tela de detalhes</strong> daquele pedido.</li>
+  <li>Um botão <em>"Voltar para a lista"</em> retorna à tabela.</li>
+</ol>
+<p>
+  Tudo acontece sem recarregar a página — a troca de telas é instantânea, porque os dados já foram
+  carregados uma vez no início.
+</p>
+
+<!-- 3 -->
+<h2>3. As tecnologias usadas (explicadas do zero)</h2>
+
+<h3>TypeScript</h3>
+<p>
+  É a linguagem de programação usada para dar "inteligência" ao site (buscar dados, montar as
+  tabelas, reagir aos cliques). O TypeScript é uma versão do <strong>JavaScript</strong> — a língua
+  que os navegadores entendem — com uma vantagem: ele <strong>verifica erros</strong> enquanto
+  escrevemos o código. Por exemplo, se tentássemos usar um campo que não existe, ele avisa antes
+  mesmo de rodar. Isso deixa o projeto mais seguro e confiável.
+</p>
+
+<h3>Tailwind CSS</h3>
+<p>
+  É a ferramenta de <strong>estilo visual</strong> (cores, espaçamentos, bordas, tamanhos). Em vez de
+  escrever arquivos de design longos, aplicamos pequenas "etiquetas" diretamente nos elementos. Por
+  exemplo, <code>px-5</code> significa "espaçamento lateral", <code>text-slate-600</code> significa
+  "texto em cinza". É o que dá o visual limpo e organizado.
+</p>
+
+<h3>Vite</h3>
+<p>
+  É a ferramenta que <strong>monta e roda</strong> o projeto. Ela faz duas coisas principais:
+</p>
+<ul>
+  <li>Liga um servidor local enquanto desenvolvemos (o endereço <code>localhost</code>), atualizando
+      a tela automaticamente a cada mudança.</li>
+  <li>Junta tudo (código, estilo, imagens) na versão final pronta para publicar.</li>
+</ul>
+<div class="note">
+  Resumo: <strong>TypeScript</strong> = a lógica · <strong>Tailwind</strong> = a aparência ·
+  <strong>Vite</strong> = quem coloca para rodar.
+</div>
+
+<!-- 4 -->
+<div class="page-break"></div>
+<h2>4. O que é uma API e como a da Lift funciona</h2>
+<p>
+  <strong>API</strong> é a maneira como um programa pede informações a outro pela internet. É como o
+  cardápio de um restaurante: você não vai à cozinha; você faz um pedido pelo cardápio e recebe o
+  prato pronto. Aqui, nosso site é o cliente que "pede pelo cardápio", e o servidor da Lift é a
+  "cozinha" que devolve os dados.
+</p>
+<p>Os dados voltam em um formato chamado <strong>JSON</strong> — texto organizado em pares de "campo: valor", fácil para o computador ler. Exemplo de um cliente em JSON:</p>
+<pre><code>{ "id": 5, "nome": "Bernardo Kaique Souza", "cpf": "846.893.336-88", "email": "bernardo@exemplo.com.br" }</code></pre>
+
+<h3>O endereço base</h3>
+<p>Todas as informações ficam sob um endereço principal (a "base"):</p>
+<pre><code>https://sistemalift1.com.br/lift_ps/api/</code></pre>
+<p>
+  Esse endereço sozinho não devolve nada. Precisamos acrescentar o nome do que queremos. Por exemplo,
+  acrescentando <code>Clientes</code> ao final, pedimos a lista de clientes:
+</p>
+<pre><code>https://sistemalift1.com.br/lift_ps/api/Clientes</code></pre>
+<p>E acrescentando um número, pedimos um item específico (o cliente de número 5):</p>
+<pre><code>https://sistemalift1.com.br/lift_ps/api/Clientes/5</code></pre>
+
+<!-- 5 -->
+<h2>5. Todas as rotas/métodos da API, uma por uma</h2>
+<p>
+  Cada "rota" é um caminho que devolve um tipo de informação. Existem quatro grupos: Clientes,
+  Pedidos, Produtos e ItensPedido. Cada grupo tem uma versão "lista" (tudo) e uma versão "por
+  número" (um só).
+</p>
+
+<table>
+  <tr><th>Rota</th><th>O que faz</th></tr>
+  <tr><td><code>Clientes</code></td><td>Devolve a lista de todos os clientes cadastrados.</td></tr>
+  <tr><td><code>Clientes/{id}</code></td><td>Devolve apenas o cliente do número informado.</td></tr>
+  <tr><td><code>Pedidos</code></td><td>Devolve a lista de todos os pedidos emitidos.</td></tr>
+  <tr><td><code>Pedidos/{id}</code></td><td>Devolve apenas o pedido do número informado.</td></tr>
+  <tr><td><code>Produtos</code></td><td>Devolve a lista de todos os produtos cadastrados.</td></tr>
+  <tr><td><code>Produtos/{id}</code></td><td>Devolve apenas o produto do número informado.</td></tr>
+  <tr><td><code>ItensPedido</code></td><td>Devolve todos os itens de todos os pedidos.</td></tr>
+  <tr><td><code>ItensPedido/{pedido}</code></td><td>Devolve apenas os itens de um pedido específico.</td></tr>
+</table>
+
+<h3>Exemplos reais de resposta</h3>
+<p><strong>Clientes/5</strong> — um cliente:</p>
+<pre><code>{ "id": 5, "nome": "Bernardo Kaique Souza", "cpf": "846.893.336-88", "email": "bernardo@exemplo.com.br" }</code></pre>
+
+<p><strong>Pedidos/1</strong> — um pedido (repare: traz o <em>número</em> do cliente, não o nome):</p>
+<pre><code>{ "id": 1, "cliente": 3, "data": "29-01-2000" }</code></pre>
+
+<p><strong>Produtos/1</strong> — um produto, já com o preço:</p>
+<pre><code>{ "id": 1, "nome": "MESA NARA REDONDA", "valor": 1499 }</code></pre>
+
+<p><strong>ItensPedido/1</strong> — os itens do pedido nº 1:</p>
+<pre><code>[
+  { "pedido": 1, "produto": 1, "quantidade": 1 },
+  { "pedido": 1, "produto": 5, "quantidade": 6 }
+]</code></pre>
+
+<!-- 6 -->
+<div class="page-break"></div>
+<h2>6. O modelo de dados e como as informações se conectam</h2>
+<p>
+  Os dados são separados em quatro "fichas", e elas se conectam por números (os <code>id</code>).
+  Isso evita repetição: em vez de escrever o nome do cliente em cada pedido, o pedido só guarda o
+  <em>número</em> do cliente, e buscamos o nome na ficha de clientes quando precisamos.
+</p>
+
+<table>
+  <tr><th>Ficha</th><th>Campos</th><th>O que representa</th></tr>
+  <tr><td><strong>Cliente</strong></td><td><code>id, nome, cpf, email</code></td><td>Quem faz a compra.</td></tr>
+  <tr><td><strong>Pedido</strong></td><td><code>id, cliente, data</code></td><td>Uma compra. O campo <code>cliente</code> é o número da ficha de cliente.</td></tr>
+  <tr><td><strong>Produto</strong></td><td><code>id, nome, valor</code></td><td>Um item à venda e seu preço.</td></tr>
+  <tr><td><strong>ItemPedido</strong></td><td><code>pedido, produto, quantidade</code></td><td>"No pedido X tem Y unidades do produto Z".</td></tr>
+</table>
+
+<p>Como tudo se liga, na prática, para montar um pedido completo:</p>
+<ul>
+  <li>O <strong>Pedido</strong> tem o número do <strong>Cliente</strong> &rarr; buscamos o nome, CPF e e-mail na ficha de Clientes.</li>
+  <li>Os <strong>ItensPedido</strong> daquele pedido têm o número de cada <strong>Produto</strong> &rarr; buscamos o nome e o preço na ficha de Produtos.</li>
+</ul>
+<div class="note">
+  É como montar um quebra-cabeça: cada ficha tem uma peça, e os números são os encaixes que ligam
+  uma à outra.
+</div>
+
+<!-- 7 -->
+<h2>7. A regra mais importante: como o valor do pedido é calculado</h2>
+<p>
+  <strong>Atenção a este ponto.</strong> A API <u>não devolve</u> o valor total de um pedido. O
+  <code>Pedido</code> só traz <code>id</code>, <code>cliente</code> e <code>data</code>. Portanto, o
+  valor precisa ser <strong>calculado pelo próprio site</strong>.
+</p>
+<p>A conta é simples. Para cada item do pedido:</p>
+<pre><code>valor do item = quantidade  ×  preço do produto</code></pre>
+<p>E o total do pedido é a soma de todos os itens:</p>
+<pre><code>total do pedido = soma de (quantidade × preço) de cada item</code></pre>
+
+<p><strong>Exemplo prático</strong> com o pedido nº 1:</p>
+<ul>
+  <li>1 × "MESA NARA REDONDA" (R$ 1.499) = R$ 1.499</li>
+  <li>6 × produto nº 5 (suponha R$ 200) = R$ 1.200</li>
+  <li><strong>Total do pedido = R$ 2.699</strong></li>
+</ul>
+<p>
+  Esse mesmo cálculo é usado em dois lugares: na coluna "Valor" da lista e no "Total" da tela de
+  detalhes.
+</p>
+
+<!-- 8 -->
+<div class="page-break"></div>
+<h2>8. Arquitetura: estrutura de arquivos do projeto</h2>
+<p>O projeto foi feito de propósito com <strong>poucos arquivos</strong>. Cada um tem um papel claro:</p>
+
+<table>
+  <tr><th>Arquivo</th><th>Para que serve</th></tr>
+  <tr><td><code>index.html</code></td><td>A página base. Praticamente vazia — só reserva o espaço onde o site é montado e chama o código.</td></tr>
+  <tr><td><code>src/main.ts</code></td><td>O cérebro do projeto. Busca os dados e monta as duas telas. (Detalhado na seção 9.)</td></tr>
+  <tr><td><code>src/style.css</code></td><td>Liga o Tailwind. Tem uma única linha.</td></tr>
+  <tr><td><code>vite.config.ts</code></td><td>Configuração do Vite, incluindo o "proxy" da API (seção 10).</td></tr>
+  <tr><td><code>public/lift.png</code></td><td>A logo da Lift, exibida no topo das telas.</td></tr>
+  <tr><td><code>package.json</code></td><td>A "lista de ingredientes": quais ferramentas o projeto usa e os comandos para rodar.</td></tr>
+  <tr><td><code>tsconfig.json</code></td><td>Regras do TypeScript (como ele deve verificar o código).</td></tr>
+  <tr><td><code>README.md</code></td><td>Instruções rápidas de uso, para quem abre o projeto no GitHub.</td></tr>
+</table>
+
+<p>
+  O fluxo é: o navegador abre o <code>index.html</code>, que carrega o <code>main.ts</code>, que por
+  sua vez usa o <code>style.css</code> para o visual e busca os dados pela API (passando pelo proxy
+  configurado no <code>vite.config.ts</code>).
+</p>
+
+<!-- 9 -->
+<h2>9. O coração do projeto: o arquivo <code>main.ts</code> por dentro</h2>
+<p>
+  Todo o comportamento do site está neste único arquivo. Vamos por partes, sem precisar saber
+  programar.
+</p>
+
+<h3>9.1. Definição das "fichas"</h3>
+<p>
+  No começo, descrevemos o formato de cada ficha (Cliente, Pedido, Produto, Item). Isso é o
+  TypeScript "anotando" como cada informação deve ser, para evitar erros.
+</p>
+
+<h3>9.2. Ferramentas auxiliares</h3>
+<ul>
+  <li><code>api(...)</code> — função que faz o pedido à API e devolve a resposta já entendida.</li>
+  <li><code>real(...)</code> — transforma um número em dinheiro no formato brasileiro (ex.: <code>R$ 1.499,00</code>).</li>
+  <li><code>qtd(...)</code> — formata a quantidade no padrão brasileiro.</li>
+</ul>
+
+<h3>9.3. Os "mapas" de consulta rápida</h3>
+<p>
+  Depois de buscar tudo, o código organiza clientes e produtos em <strong>mapas</strong> — como uma
+  agenda telefônica em que, dado o número, achamos o registro na hora. Assim, quando precisamos do
+  nome do cliente nº 3, encontramos instantaneamente, sem procurar de novo.
+</p>
+
+<h3>9.4. A função <code>iniciar()</code></h3>
+<p>É o ponto de partida. Ela:</p>
+<ol>
+  <li>Mostra um aviso "Carregando pedidos…".</li>
+  <li>Busca <strong>de uma vez só</strong> as quatro listas (clientes, pedidos, produtos, itens).</li>
+  <li>Monta os mapas de consulta.</li>
+  <li>Chama a tela de lista.</li>
+  <li>Se algo der errado (ex.: sem internet), mostra uma mensagem de erro amigável.</li>
+</ol>
+<div class="note">
+  Buscar tudo de uma vez no início é o que deixa a navegação entre as telas instantânea: nenhuma
+  outra requisição é necessária depois.
+</div>
+
+<h3>9.5. A função <code>telaLista()</code></h3>
+<p>
+  Monta a tabela de pedidos. Para cada pedido, descobre o nome do cliente (pelo mapa) e calcula o
+  valor (seção 7). Por fim, faz com que <strong>clicar em uma linha</strong> abra os detalhes daquele
+  pedido.
+</p>
+
+<h3>9.6. A função <code>telaDetalhe(id)</code></h3>
+<p>Monta a tela de um pedido específico. Ela exibe:</p>
+<ul>
+  <li>Um botão "Voltar para a lista".</li>
+  <li>O bloco <strong>Dados do Cliente</strong> (nome, CPF, data e e-mail).</li>
+  <li>A tabela de <strong>Itens do Pedido</strong> (código, produto, quantidade e valor de cada um).</li>
+  <li>O <strong>Total</strong> do pedido, somando todos os itens.</li>
+</ul>
+
+<!-- 10 -->
+<div class="page-break"></div>
+<h2>10. O problema de CORS e a solução com proxy</h2>
+<p>
+  Por segurança, os navegadores <strong>bloqueiam</strong> que um site busque dados de um servidor de
+  endereço diferente do seu, a menos que esse servidor autorize. Essa regra se chama
+  <strong>CORS</strong>. O servidor da Lift não dá essa autorização, então, se o navegador tentasse
+  falar com ele diretamente, daria erro.
+</p>
+<p>
+  A solução é um <strong>proxy</strong> (um intermediário). Em vez de o site falar direto com a Lift,
+  ele fala com o próprio servidor local do Vite, e este repassa o pedido para a Lift. Como a conversa
+  "servidor para servidor" não sofre a trava do navegador, tudo funciona.
+</p>
+<pre><code>Navegador  →  /api/Clientes  →  Servidor Vite (proxy)  →  https://sistemalift1.com.br/lift_ps/api/Clientes</code></pre>
+<p>
+  Por isso, no código pedimos por <code>/api/Clientes</code> (caminho curto e local), e o proxy
+  configurado no <code>vite.config.ts</code> cuida de completar o endereço real da Lift.
+</p>
+<div class="warn">
+  <strong>Importante:</strong> como esse proxy faz parte do servidor de desenvolvimento, o projeto
+  deve ser executado com <code>npm run dev</code>. É o jeito previsto para usá-lo manualmente.
+</div>
+
+<!-- 11 -->
+<h2>11. As duas telas e o mapeamento com o modelo entregue</h2>
+<p>O modelo (mockup) usava nomes entre <code>&lt; &gt;</code> como espaços reservados. Veja onde cada um aparece:</p>
+
+<h3>Tela "Lista de Pedidos"</h3>
+<table>
+  <tr><th>No modelo</th><th>De onde vem</th></tr>
+  <tr><td><code>&lt;codigo_pedido&gt;</code></td><td>O <code>id</code> do pedido.</td></tr>
+  <tr><td><code>&lt;nome_cliente&gt;</code></td><td>O <code>nome</code> do cliente (buscado pelo número do cliente no pedido).</td></tr>
+  <tr><td><code>&lt;data_pedido&gt;</code></td><td>A <code>data</code> do pedido.</td></tr>
+  <tr><td><code>&lt;valor_pedido&gt;</code></td><td>O valor <strong>calculado</strong> (soma dos itens).</td></tr>
+</table>
+
+<h3>Tela "Informações do Pedido"</h3>
+<table>
+  <tr><th>No modelo</th><th>De onde vem</th></tr>
+  <tr><td><code>&lt;id_pedido&gt;</code></td><td>O <code>id</code> do pedido.</td></tr>
+  <tr><td><code>&lt;nome_cliente&gt;</code>, <code>&lt;cpf_cliente&gt;</code>, <code>&lt;email_cliente&gt;</code></td><td>Os dados da ficha do cliente.</td></tr>
+  <tr><td><code>&lt;data_pedido&gt;</code></td><td>A data do pedido.</td></tr>
+  <tr><td><code>&lt;codigo_produto&gt;</code>, <code>&lt;nome_produto&gt;</code></td><td>Número e nome de cada produto do pedido.</td></tr>
+  <tr><td><code>&lt;quantidade_itemPedido&gt;</code></td><td>A quantidade daquele produto no pedido.</td></tr>
+  <tr><td><code>&lt;valor_total_produto&gt;</code></td><td>Quantidade × preço daquele produto.</td></tr>
+  <tr><td><code>&lt;valor_total_pedido&gt;</code></td><td>A soma de todos os itens (o Total).</td></tr>
+</table>
+
+<!-- 12 -->
+<div class="page-break"></div>
+<h2>12. Como rodar o projeto passo a passo</h2>
+<p>É necessário ter o <strong>Node.js</strong> instalado (ele traz o <code>npm</code>, usado para instalar e rodar).</p>
+
+<h3>Passo 1 — Instalar as dependências</h3>
+<pre><code>npm install</code></pre>
+<p>Esse comando baixa as ferramentas (Vite, TypeScript, Tailwind) para a pasta <code>node_modules</code>.</p>
+
+<h3>Passo 2 — Iniciar o projeto</h3>
+<pre><code>npm run dev</code></pre>
+<p>Vai aparecer um endereço no terminal, normalmente <code>http://localhost:5173</code>. Abra-o no navegador.</p>
+
+<h3>Se o PowerShell bloquear o <code>npm</code></h3>
+<p>
+  No Windows, o PowerShell pode recusar o comando com uma mensagem sobre "execução de scripts
+  desabilitada". Há duas saídas:
+</p>
+<p><strong>Opção A</strong> — liberar scripts para o seu usuário (faz uma vez só):</p>
+<pre><code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code></pre>
+<p>Confirme com <code>S</code>. Depois, <code>npm install</code> e <code>npm run dev</code> funcionam normalmente.</p>
+<p><strong>Opção B</strong> — usar a versão <code>.cmd</code>, sem mexer em nada:</p>
+<pre><code>npm.cmd install
+npm.cmd run dev</code></pre>
+
+<!-- 13 -->
+<h2>13. Como gerar a versão final e publicar no GitHub</h2>
+
+<h3>Gerar a versão de produção</h3>
+<pre><code>npm run build</code></pre>
+<p>
+  Isso cria a pasta <code>dist</code> com o site pronto e otimizado. (Observação: a versão de
+  produção não inclui o proxy de desenvolvimento; para uso real seria preciso hospedar a API ou
+  configurar um proxy no servidor de hospedagem.)
+</p>
+
+<h3>Publicar no GitHub</h3>
+<pre><code>git init
+git add .
+git commit -m "Projeto Lift Pedidos"
+git branch -M main
+git remote add origin &lt;endereço-do-seu-repositório&gt;
+git push -u origin main</code></pre>
+<p>Depois é só enviar o link do repositório para o e-mail solicitado no enunciado do teste.</p>
+
+<!-- 14 -->
+<h2>14. Glossário de termos técnicos</h2>
+<table>
+  <tr><th>Termo</th><th>O que significa</th></tr>
+  <tr><td><strong>API</strong></td><td>A forma de um programa pedir dados a outro pela internet.</td></tr>
+  <tr><td><strong>JSON</strong></td><td>O formato de texto em que os dados vão e voltam (campos e valores).</td></tr>
+  <tr><td><strong>Rota / Endpoint</strong></td><td>Um caminho específico da API que devolve um tipo de informação.</td></tr>
+  <tr><td><strong>CORS</strong></td><td>Regra de segurança do navegador que bloqueia acesso a servidores de outro endereço.</td></tr>
+  <tr><td><strong>Proxy</strong></td><td>Um intermediário que repassa os pedidos, contornando a trava de CORS.</td></tr>
+  <tr><td><strong>localhost</strong></td><td>O "endereço da sua própria máquina" onde o site roda durante o desenvolvimento.</td></tr>
+  <tr><td><strong>Build</strong></td><td>O processo de juntar tudo na versão final pronta para publicar.</td></tr>
+  <tr><td><strong>Dependências</strong></td><td>As ferramentas externas que o projeto usa para funcionar.</td></tr>
+  <tr><td><strong>Mapa</strong></td><td>Estrutura que acha um registro instantaneamente a partir de um número (id).</td></tr>
+</table>
+
+<p style="margin-top:40px; color:#94a3b8; font-size:10pt; text-align:center;">
+  Documentação do projeto Lift — Pedidos · Vite · TypeScript · Tailwind CSS
+</p>
+
+</body>
+</html>
